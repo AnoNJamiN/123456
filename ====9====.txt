@@ -1,0 +1,1401 @@
+====1====IAM====
+
+STEP 2: Open IAM Console
+1. Go to Services → IAM.
+2. Click "Users".
+
+STEP 3: Explore Users
+1. Select user-1.
+2. Check:
+   - Permissions tab → No permissions
+   - Groups tab → Not assigned
+   - Security credentials → Has password
+
+STEP 4: Explore Groups
+1. Go to "User groups".
+2. Open EC2-Support:
+   - Policy: AmazonEC2ReadOnlyAccess
+3. Open S3-Support:
+   - Policy: AmazonS3ReadOnlyAccess
+4. Open EC2-Admin:
+   - Inline policy → Start/Stop + Describe EC2
+
+STEP 5: Add user-1 to S3-Support
+1. Go to "User groups" → S3-Support.
+2. Open "Users" tab.
+3. Click "Add users".
+4. Select user-1.
+5. Click "Add users".
+
+STEP 6: Add user-2 to EC2-Support
+1. Go to EC2-Support group.
+2. Click "Add users".
+3. Select user-2.
+4. Click "Add users".
+
+STEP 7: Add user-3 to EC2-Admin
+1. Go to EC2-Admin group.
+2. Click "Add users".
+3. Select user-3.
+4. Click "Add users".
+
+STEP 8: Verify Group Assignments
+1. Go to "User groups".
+2. Ensure each group shows:
+   - Users count = 1
+
+STEP 9: Get IAM Login URL
+1. Go to IAM → Dashboard.
+2. Copy "Sign-in URL".
+3. Save in text editor.
+
+STEP 10: Test user-1 (S3 Access)
+1. Open Incognito window.
+2. Paste sign-in URL.
+3. Login:
+   - Username: user-1
+   - Password: Lab-Password1
+4. Go to S3:
+   - Can view buckets
+5. Go to EC2:
+   - Access denied
+6. Sign out.
+
+STEP 11: Test user-2 (EC2 Read-Only)
+1. Login:
+   - Username: user-2
+   - Password: Lab-Password2
+2. Go to EC2 → Instances:
+   - Can view instances
+3. Try stopping instance:
+   - Fails (no permission)
+4. Go to S3:
+   - Access denied
+5. Sign out.
+
+STEP 12: Test user-3 (EC2 Admin)
+1. Login:
+   - Username: user-3
+   - Password: Lab-Password3
+2. Go to EC2 → Instances.
+3. Select instance "LabHost".
+4. Click "Stop instance".
+5. Confirm stop.
+6. Instance stops successfully.
+
+STEP 13: Close Session
+1. Close Incognito window.
+
+NOTES:
+- Managed Policies = reusable (AWS-defined)
+- Inline Policies = custom, one-off
+- Groups simplify permission management
+- Permissions flow: Group → User
+
+====3====EC2====
+
+STEP 1: Open EC2 Console
+1. Go to Services → EC2.
+2. Ensure region = N. Virginia (us-east-1).
+3. Click "Launch instance".
+
+STEP 2: Configure Instance Basics
+1. Name: Web Server
+2. AMI: Amazon Linux 2023 (default)
+3. Instance type: t2.micro
+
+STEP 3: Configure Key Pair
+1. Select key pair: vockey
+
+STEP 4: Configure Network
+1. Click "Edit" under Network settings:
+   - VPC: Lab VPC
+   - Subnet: PublicSubnet1
+   - Auto-assign Public IP: Enabled
+2. Security Group:
+   - Create new
+   - Name: Web Server security group
+   - Description: Security group for my web server
+3. Remove default inbound rule
+
+STEP 5: Configure Storage
+1. Keep default:
+   - 8 GiB (gp3)
+
+STEP 6: Configure Advanced Details
+1. Enable Termination protection
+2. Add User Data:
+
+#!/bin/bash
+dnf install -y httpd
+systemctl enable httpd
+systemctl start httpd
+echo '<html><h1>Hello From Your Web Server!</h1></html>' > /var/www/html/index.html
+
+STEP 7: Launch Instance
+1. Click "Launch instance".
+2. Click "View all instances".
+3. Wait until:
+   - State: Running
+   - Status: 2/2 checks passed
+
+STEP 8: Monitor Instance
+1. Select instance → "Web Server".
+2. Check:
+   - Status checks tab → Passed
+   - Monitoring tab → CloudWatch metrics
+3. Actions → Monitor → Get system log
+4. Actions → Monitor → Get instance screenshot
+
+STEP 9: Access Web Server (Initial)
+1. Copy Public IPv4 address.
+2. Open browser → paste IP → Enter
+3. Result: Not accessible (no HTTP rule)
+
+STEP 10: Update Security Group
+1. Go to "Security Groups".
+2. Select: Web Server security group
+3. Go to "Inbound rules".
+4. Click "Edit inbound rules".
+5. Add rule:
+   - Type: HTTP
+   - Source: Anywhere-IPv4
+6. Click "Save rules"
+
+STEP 11: Access Web Server (After Fix)
+1. Refresh browser page
+2. Verify message:
+   - "Hello From Your Web Server!"
+
+STEP 12: Stop Instance
+1. Go to EC2 → Instances
+2. Select "Web Server"
+3. Click "Instance state" → Stop instance
+4. Confirm
+5. Wait until state = Stopped
+
+STEP 13: Change Instance Type
+1. Actions → Instance settings → Change instance type
+2. Set: t2.small
+3. Click "Apply"
+
+STEP 14: Enable Stop Protection
+1. Actions → Instance settings → Change stop protection
+2. Enable → Save
+
+STEP 15: Resize EBS Volume
+1. Go to "Storage" tab
+2. Click Volume ID
+3. Select volume
+4. Actions → Modify volume
+5. Change size: 10 GiB
+6. Click "Modify" → Confirm
+
+STEP 16: Start Instance
+1. Go back to Instances
+2. Select "Web Server"
+3. Click "Start instance"
+
+STEP 17: Explore EC2 Limits
+1. Go to Services → Service Quotas
+2. Select AWS services → EC2
+3. Search: "running on-demand"
+4. View instance limits
+
+STEP 18: Test Stop Protection
+1. Try stopping instance:
+   - Fails (protection enabled)
+2. Disable protection:
+   - Actions → Instance settings → Change stop protection → Disable
+3. Stop instance again → Success
+
+STEP 19: Submit Lab
+1. Click "Submit"
+2. Confirm → Yes
+3. Check grades panel
+4. Resubmit if needed after delay
+
+NOTES:
+- Security groups act as firewalls
+- Public IP changes after stop/start
+- EBS persists even if instance stops
+- Stop protection prevents accidental shutdown
+- Instance type scaling = vertical scaling
+
+====EBS====
+STEP 1: Open EC2 Console
+1. Go to Services → EC2.
+2. Click "Instances".
+3. Identify instance: Lab.
+4. Note Availability Zone (e.g., us-east-1a).
+
+STEP 2: Create EBS Volume
+1. Go to "Volumes".
+2. Click "Create volume".
+3. Configure:
+   - Type: General Purpose SSD (gp2)
+   - Size: 1 GiB
+   - AZ: Same as Lab instance
+4. Add tag:
+   - Key: Name
+   - Value: My Volume
+5. Click "Create volume".
+6. Wait until state = Available.
+
+STEP 3: Attach Volume to Instance
+1. Select "My Volume".
+2. Actions → Attach volume.
+3. Instance: Lab
+4. Device: /dev/sdf
+5. Click "Attach volume".
+6. Verify state = In-use.
+
+STEP 4: Connect to EC2 Instance
+1. Go to "Instances".
+2. Select Lab instance.
+3. Click "Connect".
+4. Use EC2 Instance Connect → Connect.
+
+STEP 5: Check Existing Storage
+1. Run:
+   df -h
+2. Observe:
+   - Root volume: /dev/xvda1 (8GB)
+   - New volume not visible yet
+
+STEP 6: Create File System
+1. Run:
+   sudo mkfs -t ext3 /dev/sdf
+
+STEP 7: Create Mount Directory
+1. Run:
+   sudo mkdir /mnt/data-store
+
+STEP 8: Mount Volume
+1. Run:
+   sudo mount /dev/sdf /mnt/data-store
+
+STEP 9: Persist Mount (fstab)
+1. Run:
+   echo "/dev/sdf /mnt/data-store ext3 defaults,noatime 1 2" | sudo tee -a /etc/fstab
+2. Verify:
+   cat /etc/fstab
+
+STEP 10: Verify Storage
+1. Run:
+   df -h
+2. Confirm:
+   - /dev/xvdf mounted at /mnt/data-store
+
+STEP 11: Write Data
+1. Run:
+   sudo sh -c "echo some text has been written > /mnt/data-store/file.txt"
+
+STEP 12: Verify Data
+1. Run:
+   cat /mnt/data-store/file.txt
+
+STEP 13: Create Snapshot
+1. Go to EC2 → Volumes.
+2. Select "My Volume".
+3. Actions → Create snapshot.
+4. Add tag:
+   - Key: Name
+   - Value: My Snapshot
+5. Click "Create snapshot".
+6. Wait until state = Completed.
+
+STEP 14: Delete File
+1. Run:
+   sudo rm /mnt/data-store/file.txt
+2. Verify:
+   ls /mnt/data-store/
+
+STEP 15: Restore Snapshot → New Volume
+1. Go to "Snapshots".
+2. Select "My Snapshot".
+3. Actions → Create volume from snapshot.
+4. AZ: Same as before
+5. Add tag:
+   - Key: Name
+   - Value: Restored Volume
+6. Click "Create volume".
+
+STEP 16: Attach Restored Volume
+1. Go to "Volumes".
+2. Select "Restored Volume".
+3. Actions → Attach volume.
+4. Instance: Lab
+5. Device: /dev/sdg
+6. Click "Attach volume".
+
+STEP 17: Mount Restored Volume
+1. Run:
+   sudo mkdir /mnt/data-store2
+2. Run:
+   sudo mount /dev/sdg /mnt/data-store2
+
+STEP 18: Verify Restored Data
+1. Run:
+   ls /mnt/data-store2/
+2. Confirm:
+   - file.txt exists (restored from snapshot)
+
+NOTES:
+- EBS volumes must be in same AZ as instance
+- Snapshots stored in S3 (durable backups)
+- Only used blocks are saved in snapshots
+- Mounting required for OS to access volume
+- /etc/fstab ensures auto-mount on reboot
+
+====Lambda====
+
+STEP 1: Open Lambda Console
+1. Go to Services → Lambda.
+2. Click "Create function".
+
+STEP 2: Create Lambda Function
+1. Select "Author from scratch".
+2. Configure:
+   - Function name: myStopinator
+   - Runtime: Python 3.11
+3. Execution role:
+   - Choose "Use an existing role"
+   - Select: myStopinatorRole
+4. Click "Create function".
+
+STEP 3: Add Trigger (EventBridge)
+1. Click "Add trigger".
+2. Select trigger: EventBridge (CloudWatch Events)
+3. Configure:
+   - Rule: Create new rule
+   - Rule name: everyMinute
+   - Rule type: Schedule expression
+   - Expression: rate(1 minute)
+4. Click "Add".
+
+STEP 4: Edit Lambda Code
+1. Go to "Code" tab.
+2. Open lambda_function.py.
+3. Delete existing code.
+4. Paste:
+
+import boto3
+region = '<REPLACE_WITH_REGION>'
+instances = ['<REPLACE_WITH_INSTANCE_ID>']
+ec2 = boto3.client('ec2', region_name=region)
+
+def lambda_handler(event, context):
+    ec2.stop_instances(InstanceIds=instances)
+    print('stopped your instances: ' + str(instances))
+
+STEP 5: Update Region
+1. Replace <REPLACE_WITH_REGION> with your region code.
+   Example:
+   'us-east-1'
+
+STEP 6: Get Instance ID
+1. Go to EC2 → Instances.
+2. Find instance named: instance1.
+3. Copy its Instance ID.
+
+STEP 7: Update Instance ID
+1. Replace <REPLACE_WITH_INSTANCE_ID> with copied ID.
+   Example:
+   ['i-1234567890abcdef0']
+2. Keep quotes intact.
+
+STEP 8: Save and Deploy
+1. Click "File" → Save.
+2. Click "Deploy".
+
+STEP 9: Monitor Function
+1. Go to "Monitor" tab.
+2. Observe:
+   - Invocation count
+   - Success/Error metrics
+
+STEP 10: Verify Execution
+1. Go to EC2 → Instances.
+2. Check instance1 status:
+   - Should be stopped within ~1 minute.
+
+STEP 11: Test Behavior
+1. Start instance manually.
+2. Wait ~1 minute.
+3. Instance stops again automatically.
+
+NOTES:
+- EventBridge acts like cron (scheduled trigger)
+- Lambda runs serverless (no EC2 needed)
+- boto3 is AWS SDK for Python
+- Function stops instance every minute
+- IAM role must allow ec2:StopInstances
+
+
+====ELB====
+
+STEP 1: Open EC2 Console
+1. Go to Services → EC2.
+2. Click "Instances".
+3. Select "Web Server 1".
+4. Ensure status = 2/2 checks passed.
+
+STEP 2: Create AMI
+1. Select "Web Server 1".
+2. Actions → Image and templates → Create image.
+3. Configure:
+   - Name: WebServerAMI
+   - Description: Lab AMI for Web Server
+4. Click "Create image".
+5. Note AMI ID.
+
+STEP 3: Create Target Group
+1. Go to "Target Groups".
+2. Click "Create target group".
+3. Configure:
+   - Target type: Instances
+   - Name: LabGroup
+   - VPC: Lab VPC
+4. Click "Next".
+5. Skip registering targets.
+6. Click "Create target group".
+
+STEP 4: Create Load Balancer
+1. Go to "Load Balancers".
+2. Click "Create load balancer".
+3. Select "Application Load Balancer".
+4. Configure:
+   - Name: LabELB
+   - VPC: Lab VPC
+   - Subnets:
+     - Public Subnet 1
+     - Public Subnet 2
+5. Security group:
+   - Select Web Security Group
+   - Remove default
+6. Listener:
+   - HTTP:80 → Forward to LabGroup
+7. Click "Create load balancer".
+
+STEP 5: Create Launch Template
+1. Go to "Launch Templates".
+2. Click "Create launch template".
+3. Configure:
+   - Name: LabConfig
+   - AMI: WebServerAMI
+   - Instance type: t2.micro
+   - Key pair: vockey
+   - Security group: Web Security Group
+4. Advanced:
+   - Enable CloudWatch monitoring
+5. Click "Create launch template".
+
+STEP 6: Create Auto Scaling Group
+1. Select launch template → Actions → Create Auto Scaling group.
+2. Configure:
+   - Name: Lab Auto Scaling Group
+   - Template: LabConfig
+3. Network:
+   - VPC: Lab VPC
+   - Subnets: Private Subnet 1, Private Subnet 2
+4. Attach load balancer:
+   - Select existing → LabGroup
+5. Enable group metrics collection
+6. Group size:
+   - Desired: 2
+   - Min: 2
+   - Max: 6
+7. Scaling policy:
+   - Name: LabScalingPolicy
+   - Metric: CPU Utilization
+   - Target: 60%
+8. Add tag:
+   - Key: Name
+   - Value: Lab Instance
+9. Click "Create Auto Scaling group".
+
+STEP 7: Verify Instances
+1. Go to "Instances".
+2. Confirm 2 instances named "Lab Instance".
+3. Wait until running.
+
+STEP 8: Verify Target Health
+1. Go to "Target Groups" → LabGroup.
+2. Open "Targets" tab.
+3. Wait until both instances = Healthy.
+
+STEP 9: Test Load Balancer
+1. Go to "Load Balancers".
+2. Select "LabELB".
+3. Copy DNS name.
+4. Open browser → paste DNS → Enter.
+5. Verify application loads.
+
+STEP 10: Test Auto Scaling
+1. Go to Services → CloudWatch.
+2. Open "All alarms".
+3. Locate alarms (CPU-based).
+4. Open web app tab.
+5. Click "Load Test".
+6. Return to CloudWatch:
+   - Wait until AlarmHigh = In alarm
+7. Go to EC2 → Instances:
+   - Verify new instances launched (>2)
+
+STEP 11: Terminate Original Instance
+1. Go to EC2 → Instances.
+2. Select "Web Server 1".
+3. Instance state → Terminate instance.
+4. Confirm termination.
+
+NOTES:
+- AMI = template for instances
+- Load Balancer distributes traffic
+- Target Group = instance pool
+- Auto Scaling adjusts capacity automatically
+- CloudWatch triggers scaling events
+- Private subnets used for backend instances
+
+====VPC====
+
+STEP 1: Open VPC Console
+1. Go to Services → VPC.
+2. Ensure region = N. Virginia (us-east-1).
+3. Open VPC Dashboard.
+4. Click "Create VPC" (or "Launch VPC Wizard").
+
+STEP 2: Create VPC
+1. Select "VPC and more".
+2. Configure:
+   - Name: lab
+   - IPv4 CIDR: 10.0.0.0/16
+   - Availability Zones: 1
+   - Public subnets: 1
+   - Private subnets: 1
+3. Customize CIDR:
+   - Public: 10.0.0.0/24
+   - Private: 10.0.1.0/24
+4. NAT Gateway: In 1 AZ
+5. VPC Endpoints: None
+6. Enable DNS hostname & resolution
+7. Verify preview:
+   - VPC: lab-vpc
+   - Public subnet: lab-subnet-public1-us-east-1a
+   - Private subnet: lab-subnet-private1-us-east-1a
+8. Click "Create VPC".
+9. Wait until resources are ready.
+10. Click "View VPC".
+
+STEP 3: Create Additional Subnets
+1. Go to "Subnets".
+2. Create public subnet:
+   - VPC: lab-vpc
+   - Name: lab-subnet-public2
+   - AZ: us-east-1b
+   - CIDR: 10.0.2.0/24
+3. Click "Create subnet".
+
+4. Create private subnet:
+   - VPC: lab-vpc
+   - Name: lab-subnet-private2
+   - AZ: us-east-1b
+   - CIDR: 10.0.3.0/24
+5. Click "Create subnet".
+
+STEP 4: Configure Private Route Table
+1. Go to "Route tables".
+2. Select: lab-rtb-private1-us-east-1a
+3. Verify:
+   - 0.0.0.0/0 → NAT Gateway
+4. Go to "Subnet associations".
+5. Click "Edit subnet associations".
+6. Select:
+   - lab-subnet-private1-us-east-1a
+   - lab-subnet-private2
+7. Click "Save".
+
+STEP 5: Configure Public Route Table
+1. Select: lab-rtb-public
+2. Verify:
+   - 0.0.0.0/0 → Internet Gateway
+3. Go to "Subnet associations".
+4. Click "Edit subnet associations".
+5. Select:
+   - lab-subnet-public1-us-east-1a
+   - lab-subnet-public2
+7. Click "Save".
+
+STEP 6: Create Security Group
+1. Go to "Security groups".
+2. Click "Create security group".
+3. Configure:
+   - Name: Web Security Group
+   - Description: Enable HTTP access
+   - VPC: lab-vpc
+4. Add inbound rule:
+   - Type: HTTP
+   - Source: Anywhere-IPv4
+   - Description: Permit web requests
+5. Click "Create security group".
+
+STEP 7: Launch EC2 Instance
+1. Go to Services → EC2.
+2. Click "Launch instance".
+3. Configure:
+   - Name: Web Server 1
+   - AMI: Amazon Linux 2023
+   - Instance type: t2.micro
+   - Key pair: vockey
+
+STEP 8: Configure Network
+1. Click "Edit" under Network settings:
+   - VPC: lab-vpc
+   - Subnet: lab-subnet-public2
+   - Auto-assign Public IP: Enable
+2. Security group:
+   - Select existing → Web Security Group
+
+STEP 9: Add User Data Script
+1. Expand "Advanced details".
+2. Paste:
+
+#!/bin/bash
+dnf install -y httpd wget php mariadb105-server
+wget https://aws-tc-largeobjects.s3.us-west-2.amazonaws.com/CUR-TF-100-ACCLFO-2/2-lab2-vpc/s3/lab-app.zip
+unzip lab-app.zip -d /var/www/html/
+chkconfig httpd on
+service httpd start
+
+STEP 10: Launch Instance
+1. Click "Launch instance".
+2. Click "View all instances".
+3. Wait until:
+   - Status = 2/2 checks passed
+
+STEP 11: Access Web Server
+1. Select "Web Server 1".
+2. Copy Public IPv4 DNS.
+3. Open browser → paste DNS → Enter.
+4. Verify AWS web page loads.
+
+NOTES:
+- Public subnet → internet via IGW
+- Private subnet → internet via NAT
+- Multi-AZ improves availability
+- Security group = firewall
+- User data automates setup
+
+====RDS===
+STEP 1: Create DB Security Group
+1. Go to Services → VPC.
+2. Click "Security groups".
+3. Click "Create security group".
+4. Configure:
+   - Name: DB Security Group
+   - Description: Permit access from Web Security Group
+   - VPC: Lab VPC (remove default, select Lab VPC)
+5. Add inbound rule:
+   - Type: MySQL/Aurora (3306)
+   - Source: Web Security Group
+6. Click "Create security group".
+
+STEP 2: Create DB Subnet Group
+1. Go to Services → RDS.
+2. Click "Subnet groups".
+3. Click "Create DB Subnet Group".
+4. Configure:
+   - Name: DB-Subnet-Group
+   - Description: DB Subnet Group
+   - VPC: Lab VPC
+5. Add subnets:
+   - AZs: us-east-1a, us-east-1b
+   - Subnets: 10.0.1.0/24, 10.0.3.0/24
+6. Click "Create".
+
+STEP 3: Create RDS Database
+1. Go to "Databases".
+2. Click "Create database".
+3. Select:
+   - Engine: MySQL
+   - Template: Dev/Test
+   - Availability: Multi-AZ
+4. Configure:
+   - DB identifier: lab-db
+   - Username: main
+   - Password: lab-password
+5. Instance:
+   - Class: db.t3.micro
+6. Storage:
+   - Type: General Purpose (SSD)
+   - Size: 20 GiB
+7. Connectivity:
+   - VPC: Lab VPC
+   - Security group: DB Security Group (remove default)
+8. Monitoring:
+   - Disable Enhanced monitoring
+9. Additional:
+   - DB name: lab
+   - Disable backups
+   - Disable encryption
+10. Click "Create database".
+
+STEP 4: Wait for Database
+1. Select "lab-db".
+2. Wait ~4 minutes.
+3. Status = Available or Modifying.
+4. Copy Endpoint from "Connectivity & security".
+5. Save in text editor.
+
+STEP 5: Connect Web App to DB
+1. Get WebServer IP from "AWS Details".
+2. Open browser → paste IP → Enter.
+3. Click "RDS" link in app.
+
+STEP 6: Configure DB Connection
+1. Enter:
+   - Endpoint: (copied earlier)
+   - Database: lab
+   - Username: main
+   - Password: lab-password
+2. Click "Submit".
+
+STEP 7: Test Application
+1. Wait for Address Book UI.
+2. Add, edit, delete contacts.
+3. Verify data persists.
+
+NOTES:
+- Security group allows EC2 → RDS access on port 3306
+- Multi-AZ ensures high availability & replication
+- DB Subnet Group defines allowed subnets
+- Endpoint = connection URL for DB
+- Disabling backups/encryption is only for lab speed
+
+====9====
+ssh-keygen -t rsa -b 2048 -f server.key
+python honeypot.py
+ssh test@localhost -p 2222
+
+import socket
+import paramiko
+import logging
+logging.basicConfig(
+    filename="honeypot.log",
+    level=logging.INFO,
+    format="%(asctime)s - %(message)s"
+)
+HOST_KEY = paramiko.RSAKey(filename='server.key')
+class HoneypotServer(paramiko.ServerInterface):
+    def check_channel_request(self, kind, chanid):
+        if kind == 'session':
+            return paramiko.OPEN_SUCCEEDED
+        return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
+    def check_auth_password(self, username, password):
+        print(f"Login attempt -> USER: {username} PASS: {password}")
+        logging.info(f"Login attempt -> USER: {username} PASS: {password}")
+        return paramiko.AUTH_FAILED
+
+def start_honeypot():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("0.0.0.0", 4444))
+    sock.listen(100)
+    print("Honeypot running on port 4444...")
+    while True:
+        client, addr = sock.accept()
+        print(f"Connection from {addr}")
+        transport = paramiko.Transport(client)
+        transport.add_server_key(HOST_KEY)
+        server = HoneypotServer()
+        try:
+            transport.start_server(server=server)
+        except paramiko.SSHException:
+            print("SSH negotiation failed")
+            continue
+        chan = transport.accept(20)
+        if chan is None:
+            continue
+start_honeypot()
+
+====8====
+STEP 1: Start Lab Session
+
+STEP 2: Create Security Group for RDS
+1. Go to Services → VPC.
+2. Click "Security Groups" (left panel).
+3. Click "Create security group".
+4. Configure:
+   - Name: DB Security Group
+   - Description: Permit access from Web Security Group
+   - VPC: Lab VPC (remove default, select Lab VPC)
+5. Under "Inbound rules":
+   - Click "Add rule"
+   - Type: MySQL/Aurora (3306)
+   - Source: Select "Web Security Group"
+6. Click "Create security group".
+
+STEP 3: Create DB Subnet Group
+1. Go to Services → RDS.
+2. Click "Subnet groups".
+3. Click "Create DB Subnet Group".
+4. Configure:
+   - Name: DB-Subnet-Group
+   - Description: DB Subnet Group
+   - VPC: Lab VPC
+5. Under "Add subnets":
+   - Availability Zones: us-east-1a, us-east-1b
+   - Subnets: 10.0.1.0/24 and 10.0.3.0/24
+6. Click "Create".
+
+STEP 4: Create RDS DB Instance
+1. Go to "Databases" → Click "Create database".
+2. Switch to new UI if prompted.
+3. Engine: MySQL
+4. Template: Dev/Test
+5. Availability: Multi-AZ DB instance
+6. Settings:
+   - DB identifier: lab-db
+   - Username: main
+   - Password: lab-password
+7. Instance class:
+   - Burstable → db.t3.micro
+8. Storage:
+   - Type: General Purpose (SSD)
+   - Size: 20 GB
+9. Connectivity:
+   - VPC: Lab VPC
+   - Security Group: DB Security Group (remove default)
+10. Monitoring:
+   - Disable Enhanced Monitoring
+11. Additional configuration:
+   - Initial DB name: lab
+   - Disable automatic backups
+   - Disable encryption
+12. Click "Create database".
+
+STEP 5: Wait for Database
+1. Select "lab-db".
+2. Wait ~4 minutes until status = "Available" or "Modifying".
+3. Go to "Connectivity & security".
+4. Copy the Endpoint.
+5. Save it in a text editor.
+
+STEP 6: Connect Web App to Database
+1. Get WebServer IP from "AWS Details".
+2. Open browser → paste IP → press Enter.
+3. Click "RDS" link in the app.
+4. Enter:
+   - Endpoint: (paste saved endpoint)
+   - Database: lab
+   - Username: main
+   - Password: lab-password
+5. Click "Submit".
+
+STEP 7: Test Application
+1. Wait for Address Book to load.
+2. Add, edit, delete contacts.
+3. Verify data persists (stored in RDS).
+
+NOTES:
+- Multi-AZ ensures replication across zones.
+- Disabling backups/encryption is only for faster lab setup (not recommended in production).
+
+====8====
+STEP 1: Open VPC Console
+1. Go to Services → VPC.
+2. Ensure region is N. Virginia (us-east-1).
+3. Open VPC Dashboard.
+4. Click "Create VPC" (or "Launch VPC Wizard").
+
+STEP 2: Create VPC
+1. Select "VPC and more".
+2. Configure:
+   - Name: lab
+   - IPv4 CIDR: 10.0.0.0/16
+   - Availability Zones: 1
+   - Public subnets: 1
+   - Private subnets: 1
+3. Customize CIDR:
+   - Public: 10.0.0.0/24
+   - Private: 10.0.1.0/24
+4. NAT Gateway: In 1 AZ
+5. VPC Endpoints: None
+6. Enable DNS hostname & resolution
+7. Verify preview:
+   - VPC: lab-vpc
+   - Public subnet: lab-subnet-public1-us-east-1a
+   - Private subnet: lab-subnet-private1-us-east-1a
+8. Click "Create VPC".
+9. Wait for all resources (NAT may take time).
+10. Click "View VPC".
+
+STEP 3: Create Additional Subnets
+1. Go to "Subnets".
+2. Create public subnet:
+   - VPC: lab-vpc
+   - Name: lab-subnet-public2
+   - AZ: us-east-1b
+   - CIDR: 10.0.2.0/24
+3. Click "Create subnet".
+
+4. Create private subnet:
+   - VPC: lab-vpc
+   - Name: lab-subnet-private2
+   - AZ: us-east-1b
+   - CIDR: 10.0.3.0/24
+5. Click "Create subnet".
+
+STEP 4: Configure Private Route Table
+1. Go to "Route tables".
+2. Select: lab-rtb-private1-us-east-1a
+3. Verify route:
+   - 0.0.0.0/0 → NAT Gateway
+4. Go to "Subnet associations".
+5. Click "Edit subnet associations".
+6. Select:
+   - lab-subnet-private1-us-east-1a
+   - lab-subnet-private2
+7. Click "Save".
+
+STEP 5: Configure Public Route Table
+1. Select: lab-rtb-public
+2. Verify route:
+   - 0.0.0.0/0 → Internet Gateway
+3. Go to "Subnet associations".
+4. Click "Edit subnet associations".
+5. Select:
+   - lab-subnet-public1-us-east-1a
+   - lab-subnet-public2
+6. Click "Save".
+
+STEP 6: Create Security Group
+1. Go to "Security groups".
+2. Click "Create security group".
+3. Configure:
+   - Name: Web Security Group
+   - Description: Enable HTTP access
+   - VPC: lab-vpc
+4. Add inbound rule:
+   - Type: HTTP
+   - Source: Anywhere-IPv4
+   - Description: Permit web requests
+5. Click "Create security group".
+
+STEP 7: Launch EC2 Instance
+1. Go to Services → EC2.
+2. Click "Launch instance".
+3. Configure:
+   - Name: Web Server 1
+   - AMI: Amazon Linux 2023
+   - Instance type: t2.micro
+   - Key pair: vockey
+
+STEP 8: Configure Network
+1. Click "Edit" under Network settings:
+   - VPC: lab-vpc
+   - Subnet: lab-subnet-public2
+   - Auto-assign Public IP: Enable
+2. Security group:
+   - Select existing → Web Security Group
+
+STEP 9: Configure User Data Script
+1. Expand "Advanced details".
+2. Paste:
+
+#!/bin/bash
+dnf install -y httpd wget php mariadb105-server
+wget https://aws-tc-largeobjects.s3.us-west-2.amazonaws.com/CUR-TF-100-ACCLFO-2/2-lab2-vpc/s3/lab-app.zip
+unzip lab-app.zip -d /var/www/html/
+chkconfig httpd on
+service httpd start
+
+STEP 10: Launch Instance
+1. Click "Launch instance".
+2. Click "View all instances".
+3. Wait until status = 2/2 checks passed.
+
+STEP 11: Access Web Server
+1. Select "Web Server 1".
+2. Copy Public IPv4 DNS.
+3. Open browser → paste DNS → Enter.
+4. Verify AWS web page loads.
+
+NOTES:
+- Public subnet → Internet via IGW
+- Private subnet → Internet via NAT Gateway
+- Multi-AZ improves availability
+- Security Group acts as firewall
+
+Alright — now let’s go **deep + viva-ready**. I’ll expand each module with **clear internals, why things work, and typical viva questions (with answers)** so you can confidently explain this in exams/interviews.
+
+---
+
+# 🔐 IAM (Identity & Access Management)
+
+📄 Source: 
+
+## 🔍 Deep Understanding
+
+### 🔸 How AWS decides permission (VERY IMPORTANT)
+
+When a user makes a request:
+
+```text
+1. Collect all policies (user + group + role)
+2. Evaluate → Explicit DENY > ALLOW
+3. If no allow → DENY by default
+```
+
+### 🔸 Policy Types
+
+* **Managed Policy** → reusable (AmazonEC2ReadOnlyAccess)
+* **Inline Policy** → attached to ONE entity (custom EC2 start/stop)
+
+### 🔸 Why groups matter
+
+Instead of:
+
+```text
+user → policy
+```
+
+You do:
+
+```text
+user → group → policy
+```
+
+👉 Scalable + clean
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: What happens if a user is in two groups with conflicting permissions?**
+👉 Explicit **DENY always wins**
+
+**Q2: Difference between role and user?**
+👉
+
+* User = permanent identity
+* Role = temporary (assumed by services like Lambda)
+
+**Q3: Why not attach policies directly to users?**
+👉 Hard to manage at scale → groups simplify management
+
+**Q4: What is least privilege?**
+👉 Give only required permissions (security best practice)
+
+---
+
+# 🖥️ EC2 (Elastic Compute Cloud)
+
+## 🔍 Deep Understanding
+
+### 🔸 What actually happens when you launch EC2
+
+1. AWS selects a physical server
+2. Hypervisor creates a VM
+3. AMI is loaded
+4. Network + storage attached
+
+### 🔸 User Data Script
+
+Runs **only at first boot**:
+
+```bash
+dnf install -y httpd
+systemctl start httpd
+```
+
+👉 This automates server setup
+
+---
+
+### 🔸 Security Groups (CRITICAL)
+
+* Stateful firewall
+* If inbound allowed → response automatically allowed
+
+Example:
+
+```text
+Allow HTTP (80) → browser can access server
+```
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: Why website didn’t load initially?**
+👉 No HTTP rule in security group
+
+**Q2: Difference: Security Group vs NACL?**
+👉
+
+* SG → Stateful
+* NACL → Stateless
+
+**Q3: What happens when you stop EC2?**
+👉
+
+* Instance stops
+* Public IP changes
+* EBS remains
+
+**Q4: Vertical vs Horizontal scaling?**
+👉
+
+* Vertical → change instance type
+* Horizontal → add more instances
+
+---
+
+# 💾 EBS (Elastic Block Store)
+
+## 🔍 Deep Understanding
+
+### 🔸 Why mount is needed
+
+After attaching volume:
+
+* OS doesn’t recognize filesystem
+* You must:
+
+```bash
+mkfs → create filesystem
+mount → attach to directory
+```
+
+---
+
+### 🔸 Snapshot Logic
+
+* Stored in S3 (but invisible to you)
+* Only changed blocks saved → efficient
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: Can you attach EBS to multiple instances?**
+👉 Usually NO (except multi-attach for specific types)
+
+**Q2: Why must EBS be in same AZ?**
+👉 Low latency + architecture constraint
+
+**Q3: Difference: EBS vs S3?**
+👉
+
+* EBS → block storage (like disk)
+* S3 → object storage (files)
+
+---
+
+# ⚡ Lambda (Serverless)
+
+## 🔍 Deep Understanding
+
+### 🔸 Execution Flow
+
+```text
+EventBridge → triggers Lambda → runs code → stops EC2
+```
+
+### 🔸 Why role is needed
+
+Lambda uses:
+
+```python
+boto3.client('ec2')
+```
+
+👉 Needs IAM permission (`ec2:StopInstances`)
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: Why is Lambda called serverless?**
+👉 No server management required
+
+**Q2: What is timeout in Lambda?**
+👉 Max execution time (default few seconds)
+
+**Q3: Cold start?**
+👉 First execution delay when container spins up
+
+---
+
+# ⚖️ ELB + Auto Scaling
+
+## 🔍 Deep Understanding
+
+### 🔸 Load Balancer Types
+
+* ALB → HTTP/HTTPS (used here)
+* NLB → TCP/UDP
+
+---
+
+### 🔸 Target Group
+
+* Keeps track of healthy instances
+* Health checks:
+
+```text
+If instance fails → removed from rotation
+```
+
+---
+
+### 🔸 Auto Scaling Logic
+
+```text
+CPU > 60% → scale out
+CPU low → scale in
+```
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: What happens if one instance crashes?**
+👉 ELB stops sending traffic → Auto Scaling replaces it
+
+**Q2: Why use private subnets for instances?**
+👉 Security (not directly exposed)
+
+**Q3: What is health check?**
+👉 ELB checks `/` endpoint to verify instance health
+
+---
+
+# 🌐 VPC (Networking)
+
+## 🔍 Deep Understanding
+
+### 🔸 Components
+
+#### Public Subnet:
+
+* Has route to **Internet Gateway**
+
+#### Private Subnet:
+
+* Uses **NAT Gateway** for outbound internet
+
+---
+
+### 🔸 Routing Logic
+
+```text
+0.0.0.0/0 → IGW (public)
+0.0.0.0/0 → NAT (private)
+```
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: Can private subnet access internet?**
+👉 Yes, via NAT (outbound only)
+
+**Q2: Why multi-AZ?**
+👉 High availability (if one AZ fails)
+
+**Q3: What is CIDR?**
+👉 IP range (e.g., 10.0.0.0/16)
+
+---
+
+# 🗄️ RDS (Database)
+
+## 🔍 Deep Understanding
+
+### 🔸 Why RDS is in private subnet
+
+👉 Security — DB should NOT be public
+
+---
+
+### 🔸 Connection Flow
+
+```text
+Browser → EC2 → RDS
+```
+
+---
+
+### 🔸 Multi-AZ
+
+* Primary DB + standby replica
+* Automatic failover
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: Why not connect directly to DB from internet?**
+👉 Security risk
+
+**Q2: What is endpoint?**
+👉 DNS address of DB
+
+**Q3: Difference: RDS vs EC2 DB?**
+👉
+
+* RDS → managed
+* EC2 → manual setup
+
+---
+
+# 🕵️ Honeypot (Security Concept)
+
+## 🔍 Deep Understanding
+
+* Fake SSH server
+* Logs attacker credentials
+* Used in **cybersecurity research**
+
+---
+
+## 🎓 Viva Q&A
+
+**Q1: Why use honeypot?**
+👉 To study attack patterns
+
+**Q2: Is it secure?**
+👉 Should be isolated (can be risky)
+
+---
+
+# 🧠 FINAL ARCHITECTURE (Explain This in Viva)
+
+Say this confidently:
+
+> “We created a scalable AWS architecture where users access a load balancer, which distributes traffic to EC2 instances running in private subnets. These instances connect to an RDS database securely. IAM controls access, EBS provides storage, Lambda automates operations, and Auto Scaling ensures high availability.”
+
+---
+
+# 🔥 SUPER IMPORTANT RAPID FIRE
+
+**Examiner loves these:**
+
+* IAM = authentication + authorization
+* EC2 = compute
+* EBS = storage
+* S3 = object storage
+* VPC = network isolation
+* ELB = traffic distribution
+* Auto Scaling = elasticity
+* RDS = managed DB
+* Lambda = serverless compute
+
+---
+
+If you want next level:
+
+* I can give **“top 20 most asked AWS viva questions”**
+* Or a **1-page cheat sheet for revision before exam**
+
